@@ -1,0 +1,18 @@
+// Notlar — Firestore güvenlik kuralları — Mehmet Karadeniz, 2026-2027
+// Her kullanıcı yalnız kendi notlarını okuyup yazabilir.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/notes/{noteId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['j', 'u'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 1000000
+        && request.resource.data.u is number;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -22,7 +22,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Yazı tipleri ve diğer dosyalar: önce önbellek
-  if (url.origin === location.origin || url.host.endsWith('gstatic.com') || url.host.endsWith('googleapis.com')) {
+  // Firestore / giriş istekleri önbelleğe alınmaz; yalnız yazı tipleri ve sürümlü Firebase kitaplığı
+  if (url.origin === location.origin || url.host === 'fonts.gstatic.com' || url.host === 'fonts.googleapis.com' || (url.host === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/'))) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
       if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); }
       return r;

@@ -316,6 +316,7 @@ nav.bottom .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5L7 20"/></symbol>
     <symbol id="i-indent" viewBox="0 0 24 24"><path d="M4 5v6a3 3 0 0 0 3 3h11"/><path d="m14 10 4 4-4 4"/></symbol>
     <symbol id="i-outdent" viewBox="0 0 24 24"><path d="M20 5v6a3 3 0 0 1-3 3H6"/><path d="m10 10-4 4 4 4"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.5 4.5 0 0 0 7 18z"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
   </defs>
 </svg>
@@ -395,7 +396,7 @@ nav.bottom .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
 'use strict';
 /* Notlar — Mehmet Karadeniz, 2026-2027 */
 // Sürüm tek yerde: düzeltme +0.0.1, yeni özellik +0.1 (ayrıntı CLAUDE.md). Başlık, etiket, Ayarlar ve önbellek buradan beslenir.
-const VERSION = '1.6.1';
+const VERSION = '1.7';
 document.title = 'Notlar v' + VERSION;
 document.getElementById('surumEtiket').textContent = 'v' + VERSION;
 const $ = s => document.querySelector(s);
@@ -405,8 +406,9 @@ const REPEAT = {none:'Tekrar yok',daily:'Her gün',weekdays:'Hafta içi her gün
 const DAY = 864e5;
 
 /* ---------- storage ---------- */
+let queueSync = () => {}; // bulut eşitleme açılınca değişir
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch { toast('Kaydedilemedi: depolama dolu olabilir'); } };
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch { toast('Kaydedilemedi: depolama dolu olabilir'); } queueSync(); };
 const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch {} };
 let notes = load(KEY, null);
 const S = Object.assign({theme:'auto', layout:'grid'}, load(SKEY, {}));
@@ -415,8 +417,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 if (!notes) {
   const now = Date.now();
   notes = [
-    {id:uid(), type:'text', title:'Notlar’a hoş geldin', body:'Sağ alttaki düğmeyle yeni not aç. Not yazarken kaydetmeye gerek yok, her harf anında saklanır.\n\nZil simgesiyle hatırlatma kur, palet simgesiyle rengini seç, mikrofona dokunup sesle yaz.', color:'turkuaz', pinned:true, tags:[], items:[], reminder:null, archived:false, trashed:null, created:now, updated:now},
-    {id:uid(), type:'list', title:'Bu hafta', body:'', color:'safran', pinned:false, tags:['okul'], items:[
+    {id:uid(), sample:true, type:'text', title:'Notlar’a hoş geldin', body:'Sağ alttaki düğmeyle yeni not aç. Not yazarken kaydetmeye gerek yok, her harf anında saklanır.\n\nZil simgesiyle hatırlatma kur, palet simgesiyle rengini seç, mikrofona dokunup sesle yaz.', color:'turkuaz', pinned:true, tags:[], items:[], reminder:null, archived:false, trashed:null, created:now, updated:now},
+    {id:uid(), sample:true, type:'list', title:'Bu hafta', body:'', color:'safran', pinned:false, tags:['okul'], items:[
       {id:uid(), text:'Yazılı kâğıtlarını oku', done:false},
       {id:uid(), text:'Zil sistemini kontrol et', done:true},
       {id:uid(), text:'Veli toplantısı notları', done:false}], reminder:null, archived:false, trashed:null, created:now-1000, updated:now-1000}
@@ -660,6 +662,8 @@ function settingsHTML() {
     <button class="row" id="testAlarm">${ic('check')}<span class="tx">Bildirimi dene<small>5 saniye sonra örnek bir uyarı gelir</small></span></button>
   </div>
   <p class="hint" style="margin:-4px 6px 14px">Uygulama kapalıyken de kesin çalmasını istediğin hatırlatmalar için not içinden “Takvime ekle” seçeneğini kullan. Telefonun takvimi alarmı kendisi çalar.</p>
+  <div class="section-t">Bulut</div>
+  <div class="set">${cloudHTML()}</div>
   <div class="section-t">Veriler</div>
   <div class="set">
     <button class="row" id="exportBtn">${ic('share')}<span class="tx">Yedek al<small>Tüm notları bir dosyaya indir</small></span></button>
@@ -668,7 +672,7 @@ function settingsHTML() {
   </div>
   ${installed ? '' : `<div class="section-t">Telefona kur</div><div class="set"><button class="row" id="installBtn">${ic('plus')}<span class="tx">Ana ekrana ekle<small>Tarayıcı menüsünden “Ana ekrana ekle”yi seçerek de kurabilirsin</small></span></button></div>`}
   <input type="file" id="importFile" accept="application/json,.json" class="hidden">
-  <p class="about">Notlar v${VERSION} · Mehmet Karadeniz, 2026-2027<br>Notların yalnızca bu cihazda saklanır.</p>`;
+  <p class="about">Notlar v${VERSION} · Mehmet Karadeniz, 2026-2027<br>${sync.user ? 'Notların bu cihazda ve Google hesabında saklanır.' : 'Notların şu an yalnızca bu cihazda saklanır.'}</p>`;
 }
 
 /* ---------- navigation ---------- */
@@ -738,6 +742,9 @@ $('#main').addEventListener('click', async e => {
       if (!(await askPermission())) return;
       toast('5 saniye sonra deneme bildirimi gelecek');
       setTimeout(() => notify({id:'test', title:'Deneme bildirimi', body:'Hatırlatmalar çalışıyor.'}), 5000); break;
+    case 'cloudIn': cloudSignIn(); break;
+    case 'cloudOut':
+      confirmSheet('Bulut hesabından çıkılsın mı?', 'Notlar bu cihazda kalır ama artık buluta yedeklenmez.', 'Çıkış yap', () => cloudSignOut()); break;
     case 'exportBtn': exportData(); break;
     case 'importBtn': $('#importFile').click(); break;
     case 'trashBtn': view = 'trash'; render(); break;
@@ -1503,6 +1510,150 @@ const before = notes.length;
 notes = notes.filter(n => !n.trashed || Date.now() - n.trashed < 30 * DAY);
 if (notes.length !== before) persist();
 
+
+/* ---------- bulut eşitleme (Firebase) ---------- */
+// Firebase Console → Proje ayarları → Web uygulaması → firebaseConfig buraya. Boşsa eşitleme kapalı.
+const FB_CONFIG = null;
+const FB_VER = '10.12.2';
+const sync = {fb:null, user:null, state:'off', lastSent:new Map(), unsub:null, timer:0, first:true, at:0};
+const syncState = st => { sync.state = st; if (view === 'settings') render(); };
+
+function cloudHTML() {
+  if (!FB_CONFIG) return `<div class="row">${ic('cloud')}<span class="tx">Bulut yedeği<small>Kurulum bekleniyor</small></span></div>`;
+  if (!sync.user) return `<button class="row" id="cloudIn">${ic('cloud')}<span class="tx">Google ile giriş yap<small>Notlar buluta yedeklenir, her cihazda aynı notlar görünür</small></span></button>`;
+  const st = {off:'Bağlanıyor…', ok:'Eşitlendi' + (sync.at ? ' · ' + new Date(sync.at).toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'}) : ''), wait:'Kaydediliyor…', offline:'Çevrimdışı. Bağlantı gelince gönderilecek', err:'Eşitleme hatası. Tekrar denenecek'}[sync.state] || '';
+  return `<div class="row">${ic('cloud')}<span class="tx">${esc(sync.user.email || 'Google hesabı')}<small>${st}</small></span></div>
+    <button class="row" id="cloudOut">${ic('back')}<span class="tx">Çıkış yap<small>Notlar bu cihazda kalır</small></span></button>`;
+}
+
+async function fbLoad() {
+  if (sync.fb) return sync.fb;
+  const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+  const [app, auth, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
+  const a = app.initializeApp(FB_CONFIG);
+  let db;
+  try { db = fs.initializeFirestore(a, {localCache: fs.persistentLocalCache({tabManager: fs.persistentMultipleTabManager()})}); }
+  catch { db = fs.getFirestore(a); }
+  sync.fb = {auth, fs, au: auth.getAuth(a), db};
+  return sync.fb;
+}
+
+async function cloudSignIn() {
+  try {
+    const {auth, au} = await fbLoad();
+    const pr = new auth.GoogleAuthProvider(); pr.setCustomParameters({prompt: 'select_account'});
+    try { await auth.signInWithPopup(au, pr); }
+    catch (e) { if (/popup-blocked|operation-not-supported/.test(e.code || '')) await auth.signInWithRedirect(au, pr); else if (!/popup-closed|cancelled-popup/.test(e.code || '')) throw e; }
+  } catch (e) { toast('Giriş yapılamadı: ' + (e.code || e.message || 'bağlantı yok')); }
+}
+async function cloudSignOut() {
+  try { sync.unsub?.(); sync.unsub = null; await sync.fb.auth.signOut(sync.fb.au); } catch {}
+  toast('Bulut hesabından çıkıldı');
+}
+
+const notesCol = () => sync.fb.fs.collection(sync.fb.db, 'users', sync.user.uid, 'notes');
+
+// Yerel değişikliği buluta gönder: son gönderilen hâlinden farklı olan notlar yazılır, kaybolanlar silinir.
+async function pushNow() {
+  if (!sync.user) return;
+  const {fs} = sync.fb, col = notesCol(), seen = new Set(), jobs = [];
+  for (const n of notes) {
+    seen.add(n.id);
+    const j = JSON.stringify(n);
+    if (sync.lastSent.get(n.id) === j) continue;
+    if (j.length > 900000) { toast('Not çok büyük, buluta sığmadı: ' + (n.title || 'adsız')); continue; }
+    sync.lastSent.set(n.id, j);
+    jobs.push(fs.setDoc(fs.doc(col, n.id), {j, u: n.updated || Date.now()}));
+  }
+  for (const id of [...sync.lastSent.keys()]) if (!seen.has(id)) { sync.lastSent.delete(id); jobs.push(fs.deleteDoc(fs.doc(col, id))); }
+  if (!jobs.length) return;
+  syncState(navigator.onLine ? 'wait' : 'offline');
+  saveKnown();
+  try { await Promise.all(jobs); sync.at = Date.now(); syncState('ok'); } catch { syncState('err'); }
+}
+
+const knownKey = () => 'notlar.sync.' + sync.user.uid;
+const saveKnown = () => { try { localStorage.setItem(knownKey(), JSON.stringify([...sync.lastSent.keys()])); } catch {} };
+
+// Buluttaki bir notu yerele işler. Yerel sürüm daha yeniyse ya da açıksa yerel kalır ve sonra gönderilir.
+function mergeOne(id, j) {
+  const i = notes.findIndex(n => n.id === id);
+  const local = i > -1 ? JSON.stringify(notes[i]) : null;
+  const pending = i > -1 && sync.lastSent.has(id) && sync.lastSent.get(id) !== local;
+  if (local === j) { sync.lastSent.set(id, j); return false; }
+  let n; try { n = JSON.parse(j); } catch { return false; }
+  if (i > -1 && (pending || editing?.id === id || (notes[i].updated || 0) > (n.updated || 0))) { sync.lastSent.set(id, '\u0000'); return false; }
+  sync.lastSent.set(id, j);
+  if (i > -1) notes[i] = n; else notes.push(n);
+  return true;
+}
+
+function applyRemote(snap) {
+  const {fromCache, hasPendingWrites} = snap.metadata;
+  let changed = false;
+  if (sync.first) {
+    if (fromCache && navigator.onLine) return; // sunucu yanıtını bekle
+    sync.first = false;
+    const remote = new Map();
+    snap.docs.forEach(d => { const j = d.data().j; if (typeof j === 'string') remote.set(d.id, j); });
+    const known = new Set(load(knownKey(), []));
+    const local = new Set(notes.map(n => n.id));
+    const b = notes.length;
+    // Daha önce eşitlenmiş ama artık bulutta olmayan not: başka cihazda silinmiş
+    if (!fromCache) notes = notes.filter(n => remote.has(n.id) || !known.has(n.id));
+    // Bulutta not varsa dokunulmamış örnek notları at
+    if (remote.size) notes = notes.filter(n => remote.has(n.id) || !(n.sample && n.created === n.updated));
+    if (notes.length !== b) changed = true;
+    for (const [id, j] of remote) {
+      // Bu cihazda eşitlenmiş ama yerelde yok: burada silinmiş, buluttan da silinecek
+      if (!local.has(id) && known.has(id)) { sync.lastSent.set(id, j); continue; }
+      if (mergeOne(id, j)) changed = true;
+    }
+  } else {
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id;
+      if (ch.type === 'removed') {
+        sync.lastSent.delete(id);
+        const i = notes.findIndex(n => n.id === id);
+        if (i > -1 && editing?.id !== id) { notes.splice(i, 1); changed = true; }
+        return;
+      }
+      if (ch.doc.metadata.hasPendingWrites) return; // kendi yazdığımızın yankısı
+      const j = ch.doc.data().j;
+      if (typeof j === 'string' && mergeOne(id, j)) changed = true;
+    });
+  }
+  if (changed) {
+    try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch {}
+    if (!editing) render();
+  }
+  saveKnown();
+  if (!hasPendingWrites && !fromCache) { sync.at = Date.now(); if (sync.state !== 'wait') syncState('ok'); }
+  queueSync();
+}
+
+async function cloudStart() {
+  if (!FB_CONFIG) return;
+  try {
+    const {auth, au, fs} = await fbLoad();
+    auth.getRedirectResult(au).catch(() => {});
+    auth.onAuthStateChanged(au, user => {
+      sync.unsub?.(); sync.unsub = null;
+      sync.user = user; sync.lastSent = new Map(); sync.first = true;
+      if (!user) { syncState('off'); if (view === 'settings') render(); return; }
+      syncState('off');
+      sync.unsub = fs.onSnapshot(notesCol(), {includeMetadataChanges: true}, applyRemote, () => syncState('err'));
+    });
+    queueSync = () => { if (!sync.user || sync.first) return; clearTimeout(sync.timer); sync.timer = setTimeout(pushNow, 700); };
+    addEventListener('online', () => sync.user && queueSync());
+    addEventListener('offline', () => sync.user && syncState('offline'));
+    addEventListener('pagehide', () => sync.user && pushNow());
+  } catch { /* çevrimdışı açılış: Firebase yüklenemedi, yerel çalışmaya devam */ }
+}
+
+// Tarayıcıdan bu sitenin verisini kendiliğinden silmemesini iste
+try { navigator.storage?.persist?.(); } catch {}
+
 /* ---------- service worker & install ---------- */
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
@@ -1523,6 +1674,7 @@ window.addEventListener('storage', e => { if (e.key === KEY && !editing) { notes
 render();
 check();
 schedule();
+cloudStart();
 </script>
 </body>
 </html>
