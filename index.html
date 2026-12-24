@@ -1512,8 +1512,15 @@ if (notes.length !== before) persist();
 
 
 /* ---------- bulut eşitleme (Firebase) ---------- */
-// Firebase Console → Proje ayarları → Web uygulaması → firebaseConfig buraya. Boşsa eşitleme kapalı.
-const FB_CONFIG = null;
+// Firebase projesi: notlar-karadeniz (Web uygulaması: Notlar Web). null yapılırsa eşitleme kapanır.
+const FB_CONFIG = {
+  apiKey: 'AIzaSyDbnIs3eu-wHo72O02pLrvmOB4OnevSMNk',
+  authDomain: 'notlar-karadeniz.firebaseapp.com',
+  projectId: 'notlar-karadeniz',
+  storageBucket: 'notlar-karadeniz.firebasestorage.app',
+  messagingSenderId: '193610912150',
+  appId: '1:193610912150:web:db1eed8dff6b6ee7fa0db7'
+};
 const FB_VER = '10.12.2';
 const sync = {fb:null, user:null, state:'off', lastSent:new Map(), unsub:null, timer:0, first:true, at:0};
 const syncState = st => { sync.state = st; if (view === 'settings') render(); };
