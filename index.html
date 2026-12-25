@@ -280,6 +280,39 @@ nav.bottom .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{white-space:nowrap;color:var(--accent);font-weight:700;filter:brightness(1.4)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== iPhone tarzı görünüm: sarı defter · Mehmet Karadeniz, 2026-2027 =====
+   Yalnız görünüm katmanı; yukarıdaki kuralları ezer, işlevlere dokunmaz. */
+:root{--bg:#f3f2f7;--ink:#0c0b0a;--ink-2:#55534f;--ink-3:#86837e;--line:#e1dfe3;--accent:#9a6a00;--accent-ink:#fff;--cobalt:#2b4c9b;--shadow:none;--r-md:20px;--r-sm:14px;--font-d:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",system-ui,sans-serif;--font-b:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",system-ui,sans-serif;--e-none:transparent;--sari:#ffcc1a}
+:root[data-theme="dark"]{--bg:#000;--surface:#1c1c1e;--ink:#fff;--ink-2:#c0bfc6;--ink-3:#8b8a92;--line:#38383a;--accent:#ffcc1a;--accent-ink:#1b1400;--shadow:none;--c-none:#1c1c1e;--e-none:transparent}
+header.top{padding:calc(var(--safe-t) + 18px) 20px 10px}
+.hello .day{font-size:15px;margin:0 0 2px;color:var(--ink-3)}
+.hello h1{font-size:38px;letter-spacing:-1.3px}
+.hello h1 .ver{background:none;padding:0;color:var(--ink-3);font-weight:500;font-size:13px}
+.hello .count{font-size:15px;margin-bottom:7px}
+/* İmza: not defterinin sarı dikiş şeridi */
+.tile{height:3px;margin:14px 0;border-radius:3px;background:var(--sari);width:46px;opacity:1}
+.search{height:42px;border:0;border-radius:13px;background:rgba(118,116,128,.14);padding:0 2px 0 12px}
+:root[data-theme="dark"] .search{background:#1c1c1e}
+.chip{border:0;height:36px;font-size:15px;padding:0 16px}.chip[aria-pressed="true"]{background:var(--sari);color:#1b1400}
+main{padding:4px 18px calc(var(--safe-b) + 160px)}
+.section-t{font:700 21px/1.1 var(--font-d);letter-spacing:-.5px;color:var(--ink);margin:22px 2px 12px}
+.grid{gap:12px}.card{margin-bottom:12px;padding:16px;border-radius:22px}.card h3{font-size:18px;letter-spacing:-.3px}.card p,.card ul{font-size:15.5px}
+.card li .bx{border-radius:50%;width:17px;height:17px}
+.rem,.set{border:0;border-radius:22px}.rem{padding:14px}.rem .when{border-radius:16px}.set .row{padding:14px 18px;font-size:17px}.row .tx small{font-size:14px}
+.seg{background:var(--line);border-radius:11px}.seg button{border-radius:9px;font-size:14px}:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:#636366}
+nav.bottom{background:rgba(249,249,251,.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border:0;box-shadow:0 -.5px 0 rgba(0,0,0,.2)}
+:root[data-theme="dark"] nav.bottom{background:rgba(28,28,30,.82);box-shadow:0 -.5px 0 rgba(255,255,255,.2)}
+nav.bottom button{font-weight:500}nav.bottom button[aria-current="page"]{color:var(--accent)}
+.fab{border-radius:999px;background:var(--sari);color:#1b1400;height:56px;font-weight:650;font-size:17px;box-shadow:0 14px 28px -10px rgba(150,105,0,.6)}
+.fab2,.fab3{border:0;border-radius:50%;width:50px;height:50px;color:var(--ink);box-shadow:0 8px 22px -8px rgba(0,0,0,.35)}
+.fab3{color:var(--ink)}
+.ed-title{font-size:32px;letter-spacing:-1px}.ed-text{font-size:18px}.cl .cb{border-radius:50%;border-width:1.5px;width:24px;height:24px}.cl li.done .cb{background:var(--sari);border-color:var(--sari)}.cl .cb svg{stroke:#1b1400}
+.iconbtn{color:var(--accent)}.search .iconbtn{color:var(--ink-3)}
+.scrim{background:rgba(0,0,0,.36)}.sheet{border-radius:34px 34px 0 0}.grab{width:36px}.sheet h2{font-size:25px;letter-spacing:-.6px}
+.quick button,.field input,.field select{background:var(--bg);border-color:transparent}.sheet .quick button{border-radius:18px}:root[data-theme="dark"] .quick button,:root[data-theme="dark"] .field input,:root[data-theme="dark"] .field select,:root[data-theme="dark"] .sheet .btn:not(.pri){background:#2c2c2e}
+.btn{border-radius:999px}.btn.pri{background:var(--sari);color:#1b1400}
+.ring{background:var(--sari);color:#1b1400}.ring .btn{background:rgba(255,255,255,.45)}.ring .btn.pri{background:#1b1400;color:#fff}
+.toast{border-radius:999px;padding:13px 20px}.toast button{filter:none;color:var(--sari)}:root[data-theme="dark"] .toast button{color:#8a5f00}
 </style>
 </head>
 <body>
@@ -396,7 +429,7 @@ nav.bottom .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
 'use strict';
 /* Notlar — Mehmet Karadeniz, 2026-2027 */
 // Sürüm tek yerde: düzeltme +0.0.1, yeni özellik +0.1 (ayrıntı CLAUDE.md). Başlık, etiket, Ayarlar ve önbellek buradan beslenir.
-const VERSION = '1.7';
+const VERSION = '1.8';
 document.title = 'Notlar v' + VERSION;
 document.getElementById('surumEtiket').textContent = 'v' + VERSION;
 const $ = s => document.querySelector(s);
@@ -436,7 +469,7 @@ const mq = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const dark = S.theme === 'dark' || (S.theme === 'auto' && mq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#0E191C' : '#F2F5F5');
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = dark ? '#000000' : '#F3F2F7');
 }
 mq.addEventListener?.('change', () => { applyTheme(); if (editing?.type === 'draw') redrawBase(); });
 applyTheme();
