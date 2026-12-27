@@ -282,8 +282,8 @@ nav.bottom .badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* ===== iPhone tarzı görünüm: sarı defter · Mehmet Karadeniz, 2026-2027 =====
    Yalnız görünüm katmanı; yukarıdaki kuralları ezer, işlevlere dokunmaz. */
-:root{--bg:#f3f2f7;--ink:#0c0b0a;--ink-2:#55534f;--ink-3:#86837e;--line:#e1dfe3;--accent:#9a6a00;--accent-ink:#fff;--cobalt:#2b4c9b;--shadow:none;--r-md:20px;--r-sm:14px;--font-d:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",system-ui,sans-serif;--font-b:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",system-ui,sans-serif;--e-none:transparent;--sari:#ffcc1a}
-:root[data-theme="dark"]{--bg:#000;--surface:#1c1c1e;--ink:#fff;--ink-2:#c0bfc6;--ink-3:#8b8a92;--line:#38383a;--accent:#ffcc1a;--accent-ink:#1b1400;--shadow:none;--c-none:#1c1c1e;--e-none:transparent}
+:root{--bg:#f3f2f7;--ink:#0c0b0a;--ink-2:#55534f;--ink-3:#6b6863;--line:#e1dfe3;--accent:#926400;--accent-ink:#fff;--cobalt:#2b4c9b;--shadow:none;--r-md:20px;--r-sm:14px;--font-d:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",system-ui,sans-serif;--font-b:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,Roboto,"Segoe UI",system-ui,sans-serif;--e-none:transparent;--sari:#ffcc1a}
+:root[data-theme="dark"]{--bg:#000;--surface:#1c1c1e;--ink:#fff;--ink-2:#c0bfc6;--ink-3:#9c9ba3;--line:#38383a;--accent:#ffcc1a;--accent-ink:#1b1400;--shadow:none;--c-none:#1c1c1e;--e-none:transparent}
 header.top{padding:calc(var(--safe-t) + 18px) 20px 10px}
 .hello .day{font-size:15px;margin:0 0 2px;color:var(--ink-3)}
 .hello h1{font-size:38px;letter-spacing:-1.3px}
@@ -429,7 +429,7 @@ nav.bottom button{font-weight:500}nav.bottom button[aria-current="page"]{color:v
 'use strict';
 /* Notlar — Mehmet Karadeniz, 2026-2027 */
 // Sürüm tek yerde: düzeltme +0.0.1, yeni özellik +0.1 (ayrıntı CLAUDE.md). Başlık, etiket, Ayarlar ve önbellek buradan beslenir.
-const VERSION = '1.8';
+const VERSION = '1.8.1';
 document.title = 'Notlar v' + VERSION;
 document.getElementById('surumEtiket').textContent = 'v' + VERSION;
 const $ = s => document.querySelector(s);
@@ -1377,7 +1377,8 @@ function alarmSheet() {
     if (b.id === 'alSave') {
       if (!ts) return toast('Tarih ve saat seç');
       if (ts < Date.now() - 3e4 && rep === 'none') return toast('Geçmiş bir saat seçtin. İleri bir saat seç.');
-      editing.reminder = {at: ts < Date.now() ? advance(ts, rep) : ts, repeat: rep, fired: false, snoozeAt: null};
+      const gun = r?.gun && r.at === ts ? r.gun : new Date(ts).getDate();
+      editing.reminder = {at: ts < Date.now() ? advance(ts, rep, gun) : ts, repeat: rep, fired: false, snoozeAt: null, ...(byMonth(rep) ? {gun} : {})};
       touch(); paintEditor(); closeSheet(); vib([10, 60, 10]);
       const ok = await askPermission();
       toast(ok ? relWhen(editing.reminder.at) + ' için hatırlatma kuruldu' : 'Hatırlatma kuruldu. Bildirim izni kapalı, sadece uygulama içinde uyarır.');
@@ -1470,15 +1471,21 @@ async function askPermission() {
   if (Notification.permission === 'denied') return false;
   try { return (await Notification.requestPermission()) === 'granted'; } catch { return false; }
 }
-function advance(ts, rep) {
-  const d = new Date(ts), now = Date.now();
+// Ay ekler; o ayda gün yoksa ayın son gününü alır (31 Ocak → 28 Şubat). gun: hatırlatmanın asıl günü
+function addMonths(d, k, gun) {
+  d.setDate(1); d.setMonth(d.getMonth() + k);
+  d.setDate(Math.min(gun, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+}
+const byMonth = rep => rep === 'monthly' || rep === 'yearly';
+function advance(ts, rep, gun) {
+  const d = new Date(ts), now = Date.now(); gun = gun || d.getDate();
   if (rep === 'none') return ts;
   do {
     if (rep === 'daily') d.setDate(d.getDate() + 1);
     else if (rep === 'weekdays') { do d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6); }
     else if (rep === 'weekly') d.setDate(d.getDate() + 7);
-    else if (rep === 'monthly') d.setMonth(d.getMonth() + 1);
-    else if (rep === 'yearly') d.setFullYear(d.getFullYear() + 1);
+    else if (rep === 'monthly') addMonths(d, 1, gun);
+    else if (rep === 'yearly') addMonths(d, 12, gun);
   } while (d.getTime() <= now);
   return d.getTime();
 }
@@ -1493,13 +1500,19 @@ async function notify(n) {
     try { new Notification(title, opts); } catch {}
   }
 }
+const ringQ = [];                                     // aynı anda gelen hatırlatmalar sırayla gösterilir
+function nextRing() {
+  while (ringQ.length) { const n = notes.find(x => x.id === ringQ[0]); ringQ.shift(); if (n && n.reminder && !n.trashed) return ring(n); }
+  showMissed();
+}
 function ring(n) {
-  if (document.querySelector('.ring')) return;
-  const el = document.createElement('div'); el.className = 'ring'; el.setAttribute('role', 'alertdialog');
+  const open = document.querySelector('.ring');
+  if (open) { if (open.dataset.id !== n.id && !ringQ.includes(n.id)) ringQ.push(n.id); return; }
+  const el = document.createElement('div'); el.className = 'ring'; el.dataset.id = n.id; el.setAttribute('role', 'alertdialog');
   el.innerHTML = `<div class="bell">${ic('bell')}</div><h2>${esc(noteTitle(n))}</h2><p>${esc(n.type === 'list' ? sortItems(n, n.items).filter(i => !isDone(n, i)).map(i=>'☐ '+i.text).join('\n') : (n.title.trim() ? n.body : n.body.split('\n').slice(1).join('\n')).trim().slice(0, 200))}</p>
     <div class="btns"><button class="btn pri" data-r="done">Tamam</button><button class="btn" data-r="snooze">10 dakika ertele</button><button class="btn" data-r="open">Notu aç</button></div>`;
   document.body.appendChild(el);
-  el.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; el.remove(); handleAction(n.id, b.dataset.r); };
+  el.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; el.remove(); handleAction(n.id, b.dataset.r); nextRing(); };
 }
 function handleAction(id, action) {
   const n = notes.find(x => x.id === id); if (!n || !n.reminder) return;
@@ -1508,10 +1521,29 @@ function handleAction(id, action) {
   else if (r.repeat === 'none') n.reminder = null;      // tek seferlik: tamamlandı
   else n.reminder = {...r, snoozeAt: null};             // tekrarlı: sıradaki zaten ayarlı
   persist(); render(); schedule();
+  if (ringQ.includes(id)) ringQ.splice(ringQ.indexOf(id), 1);
   if (action === 'open') openEditor(id);
   closeNotification(id);
 }
 async function closeNotification(id) { try { const reg = swReg || await navigator.serviceWorker?.ready; (await reg?.getNotifications({tag:'notlar-' + id}))?.forEach(x => x.close()); } catch {} }
+
+// 6 saatten fazla geciken hatırlatmalar çalmaz, uygulama açılınca tek listede gösterilir
+let missed = [];
+function showMissed() {
+  if (!missed.length || document.visibilityState !== 'visible' || sheetOpen || editing || document.querySelector('.ring')) return;
+  const rows = missed.map(m => ({m, n: notes.find(x => x.id === m.id)})).filter(({n}) => n && !n.trashed && n.reminder);
+  missed = [];
+  if (!rows.length) return;
+  openSheet(`<h2>Kaçırdıkların</h2><p class="sub">Uygulama kapalıyken saati geçen hatırlatmalar. Açmak için dokun.</p>
+    ${rows.map(({m, n}) => `<button class="rem" data-kid="${esc(n.id)}"><span class="when late"><b>${new Date(m.due).getDate()}</b><span>${new Intl.DateTimeFormat('tr-TR',{month:'short'}).format(m.due)}</span></span>
+      <span class="tx"><strong>${esc(noteTitle(n))}</strong><small>${fmtTime.format(m.due)}${n.reminder.repeat !== 'none' ? ' · ' + REPEAT[n.reminder.repeat] : ''}</small></span>${ic('bell')}</button>`).join('')}
+    <div class="btns"><button class="btn pri" id="kacanOk">Tamam</button></div>`, 'Kaçırdıkların');
+  sheet.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    closeSheet();
+    if (b.dataset.kid) setTimeout(() => openEditor(b.dataset.kid), 320);
+  };
+}
 
 let timer = null;
 function check() {
@@ -1522,13 +1554,15 @@ function check() {
     const due = r.snoozeAt ? r.snoozeAt : (!r.fired ? r.at : 0);
     if (!due || due > now + 1000) return;
     const stale = now - due > 6 * 36e5;               // 6 saatten eski: çalmadan geçmiş say
-    if (!stale) { notify(n); if (document.visibilityState === 'visible') ring(n); }
+    if (stale) missed.push({id: n.id, due});
+    else { notify(n); if (document.visibilityState === 'visible') ring(n); }
     if (r.snoozeAt) n.reminder = {...r, snoozeAt: null, fired: r.repeat === 'none' ? true : r.fired};
-    else if (r.repeat !== 'none') n.reminder = {...r, at: advance(r.at, r.repeat), fired: false};
+    else if (r.repeat !== 'none') { const gun = r.gun || new Date(r.at).getDate(); n.reminder = {...r, at: advance(r.at, r.repeat, gun), fired: false, ...(byMonth(r.repeat) ? {gun} : {})}; }
     else n.reminder = {...r, fired: true};
     changed = true;
   });
   if (changed) { persist(); if (editing) paintEditor(); else render(); }
+  if (missed.length) setTimeout(showMissed, 1500);        // önce açılış ve eşitleme bitsin
 }
 function schedule() {
   clearTimeout(timer);
